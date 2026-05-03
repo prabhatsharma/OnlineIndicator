@@ -1,4 +1,5 @@
 import Foundation
+import CoreWLAN
 
 class AppState {
 
@@ -8,6 +9,7 @@ class AppState {
     private let connectivityChecker = ConnectivityChecker()
 
     private var refreshTimer: Timer?
+    private var networkScanTimer: Timer?
     private var debounceTimer: Timer?
 
     enum ConnectionStatus {
@@ -39,6 +41,7 @@ class AppState {
         networkMonitor.startMonitoring()
 
         startTimer()
+        startNetworkScanTimer()
 
         // Immediate outbound attempt on startup
         checkConnection()
@@ -50,6 +53,7 @@ class AppState {
         refreshTimer?.invalidate()
         refreshTimer = nil
         startTimer()
+        startNetworkScanTimer()
         checkConnection()
     }
 
@@ -70,6 +74,20 @@ class AppState {
             repeats: true
         ) { [weak self] _ in
             self?.checkConnection()
+        }
+    }
+
+    // MARK: - Network Scan Timer
+
+    private func startNetworkScanTimer() {
+        networkScanTimer?.invalidate()
+        networkScanTimer = Timer.scheduledTimer(
+            withTimeInterval: 15,
+            repeats: true
+        ) { [weak self] _ in
+            guard let self else { return }
+            guard CWWiFiClient.shared().interface()?.powerOn() == true else { return }
+            NetworkScanner.shared.scanNetworks()
         }
     }
 
