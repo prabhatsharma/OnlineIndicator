@@ -18,9 +18,8 @@ final class NetworkScanner {
     static let shared = NetworkScanner()
 
     private let queue = DispatchQueue(label: "com.bornexplorer.OnlineIndicator.networkscan", qos: .utility)
-    private var cachedCWNetworks: Set<CWNetwork> = []
-
     @Published private(set) var networks: [CWNetworkInfo] = []
+    @Published private(set) var networkMap: [String: CWNetwork] = [:]
     @Published private(set) var isScanning: Bool = false
     @Published private(set) var scanError: String?
 
@@ -53,6 +52,8 @@ final class NetworkScanner {
             return
         }
 
+        guard !isScanning else { return }
+
         DispatchQueue.main.async { [weak self] in
             self?.isScanning = true
             self?.scanError = nil
@@ -80,10 +81,16 @@ final class NetworkScanner {
                     return a.rssi > b.rssi
                 }
 
-                self.cachedCWNetworks = results ?? []
+                var newMap: [String: CWNetwork] = [:]
+                for network in results ?? [] {
+                    if let ssid = network.ssid, !ssid.isEmpty {
+                        newMap[ssid] = network
+                    }
+                }
 
                 DispatchQueue.main.async {
                     self.networks = sorted
+                    self.networkMap = newMap
                     self.isScanning = false
                     self.scanError = nil
                 }
@@ -98,7 +105,7 @@ final class NetworkScanner {
     }
 
     func cwNetwork(for ssid: String) -> CWNetwork? {
-        cachedCWNetworks.first { $0.ssid == ssid }
+        networkMap[ssid]
     }
 
     // MARK: - Static helpers
