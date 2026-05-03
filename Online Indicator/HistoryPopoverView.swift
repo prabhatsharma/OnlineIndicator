@@ -31,35 +31,57 @@ struct HistoryPopoverView: View {
         }
     }
 
+    // MARK: - Tab
+
+    private enum PopoverTab: String, CaseIterable {
+        case networks = "Networks"
+        case chart = "Chart"
+    }
+
+    @State private var selectedTab: PopoverTab = .networks
+
     // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
-            // ---- History chart ----
-            VStack(spacing: 0) {
+            // Header with status + segmented control
+            HStack(spacing: 0) {
                 HStack(spacing: 6) {
                     Circle()
                         .fill(statusColor)
                         .frame(width: 8, height: 8)
                     Text(statusText)
                         .font(.system(size: 12, weight: .semibold))
-                    Spacer()
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                Spacer()
+                Picker("Tab", selection: $selectedTab) {
+                    ForEach(PopoverTab.allCases, id: \.self) { tab in
+                        Text(tab.rawValue).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 160)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
 
-                HistoryChartView()
-                    .frame(width: 840, height: 240)
+            // Content area
+            Group {
+                switch selectedTab {
+                case .chart:
+                    HistoryChartView()
+                        .frame(width: 840, height: 240)
+                case .networks:
+                    NetworkListView()
+                        .frame(width: 840, height: 240)
+                }
             }
 
             Divider().padding(.horizontal, 14)
 
-            // ---- Menu items ----
+            // Menu items (unchanged)
             VStack(spacing: 0) {
-                // Wi-Fi toggle row
                 wifiToggleRow
-
-                // Wi-Fi Settings…
                 menuButton(
                     title: "Wi-Fi Settings…",
                     image: nil,
@@ -68,28 +90,18 @@ struct HistoryPopoverView: View {
                         openWiFiSettings()
                     }
                 )
-
                 separator
-
-                // Network header
                 sectionHeader("Network")
-
-                // Wi-Fi name
                 if showWifiName {
                     wifiNameRow
                 }
-
-                // IP rows
                 if !hideIPv4 {
                     menuButton(title: "IPv4", subtitle: ipv4 ?? "Unavailable", action: { copyIP(ipv4, label: "IPv4") })
                 }
                 if !hideIPv6 {
                     menuButton(title: "IPv6", subtitle: ipv6 ?? "Unavailable", action: { copyIP(ipv6, label: "IPv6") })
                 }
-
                 separator
-
-                // Settings
                 menuButton(
                     title: "Settings",
                     image: "gear",
@@ -98,19 +110,12 @@ struct HistoryPopoverView: View {
                         openAppSettings()
                     }
                 )
-
-                // Quit
                 menuButton(
                     title: "Quit",
                     image: "power",
-                    action: {
-                        NSApplication.shared.terminate(nil)
-                    }
+                    action: { NSApplication.shared.terminate(nil) }
                 )
-
                 separator
-
-                // App info
                 appInfoRow
             }
         }
