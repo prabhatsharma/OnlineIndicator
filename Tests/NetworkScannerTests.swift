@@ -145,4 +145,24 @@ test_securityStrings()
 test_cwNetworkInfo_fields()
 test_cwNetworkInfo_equality()
 
+func test_sorting_currentFirst_thenByRssi() {
+    let current = CWNetworkInfo(ssid: "Current", bssid: nil, rssi: -70, security: "WPA2", isCurrentNetwork: true)
+    let strong = CWNetworkInfo(ssid: "Strong", bssid: nil, rssi: -40, security: "none", isCurrentNetwork: false)
+    let medium = CWNetworkInfo(ssid: "Medium", bssid: nil, rssi: -60, security: "none", isCurrentNetwork: false)
+    let weak   = CWNetworkInfo(ssid: "Weak",   bssid: nil, rssi: -85, security: "none", isCurrentNetwork: false)
+
+    let input = [medium, weak, current, strong]
+    let sorted = input.sorted { a, b in
+        if a.isCurrentNetwork != b.isCurrentNetwork { return a.isCurrentNetwork }
+        return a.rssi > b.rssi
+    }
+
+    assertEqual(sorted[0].ssid, "Current", "Current network first")
+    assertEqual(sorted[1].ssid, "Strong",  "Strongest signal second")
+    assertEqual(sorted[2].ssid, "Medium",  "Medium signal third")
+    assertEqual(sorted[3].ssid, "Weak",    "Weakest signal last")
+}
+
+test_sorting_currentFirst_thenByRssi()
+
 summary()
