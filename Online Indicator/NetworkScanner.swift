@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import CoreWLAN
 
 // MARK: - Model
@@ -14,7 +15,7 @@ struct CWNetworkInfo: Identifiable, Sendable {
 
 // MARK: - Scanner
 
-final class NetworkScanner {
+final class NetworkScanner: ObservableObject {
     static let shared = NetworkScanner()
 
     private let queue = DispatchQueue(label: "com.bornexplorer.OnlineIndicator.networkscan", qos: .utility)
@@ -62,19 +63,19 @@ final class NetworkScanner {
         queue.async { [weak self] in
             guard let self else { return }
             do {
-                let results = try iface.scanForNetworks(withSSID: nil, includeHidden: false)
+                let results = try iface.scanForNetworks(withName: nil, includeHidden: false)
                 let currentSSID = iface.ssid() ?? ""
 
-                let mapped: [CWNetworkInfo] = results?.compactMap { network in
+                let mapped: [CWNetworkInfo] = results.compactMap { network -> CWNetworkInfo? in
                     guard let ssid = network.ssid, !ssid.isEmpty else { return nil }
                     return CWNetworkInfo(
                         ssid: ssid,
                         bssid: network.bssid,
                         rssi: network.rssiValue,
-                        security: Self.securityString(network.security),
+                        security: Self.networkSecurityString(network),
                         isCurrentNetwork: ssid == currentSSID
                     )
-                } ?? []
+                }
 
                 let sorted = mapped.sorted { a, b in
                     if a.isCurrentNetwork != b.isCurrentNetwork { return a.isCurrentNetwork }
@@ -82,7 +83,7 @@ final class NetworkScanner {
                 }
 
                 var newMap: [String: CWNetwork] = [:]
-                for network in results ?? [] {
+                for network in results {
                     if let ssid = network.ssid, !ssid.isEmpty {
                         newMap[ssid] = network
                     }
@@ -110,21 +111,31 @@ final class NetworkScanner {
 
     // MARK: - Static helpers
 
-    static func securityString(_ security: CWSecurity) -> String {
-        switch security {
-        case .none:          return "none"
-        case .WEP:           return "WEP"
-        case .wpaPersonal:   return "WPA"
-        case .wpaPersonalMixed: return "WPA/WPA2"
-        case .wpa2Personal:  return "WPA2"
-        case .wpa2Enterprise: return "WPA2 Enterprise"
-        case .wpa3Personal:  return "WPA3"
-        case .wpa3Enterprise: return "WPA3 Enterprise"
-        case .dynamicWEP:    return "Dynamic WEP"
-        case .wpaEnterprise: return "WPA Enterprise"
-        case .wpaEnterpriseMixed: return "WPA/WPA2 Enterprise"
-        default:             return "unknown"
+    static func networkSecurityString(_ network: CWNetwork) -> String {
+        let checks: [(CWSecurity, String)] = [
+            (.wpa3Enterprise, "WPA3 Enterprise"),
+            (.wpa3Personal, "WPA3"),
+            (.wpa3Transition, "WPA3 Transition"),
+            (.wpa2Enterprise, "WPA2 Enterprise"),
+            (.enterprise, "Enterprise"),
+            (.wpa2Personal, "WPA2"),
+            (.personal, "Personal"),
+            (.wpaEnterprise, "WPA Enterprise"),
+            (.wpaEnterpriseMixed, "WPA/WPA2 Enterprise"),
+            (.wpaPersonal, "WPA"),
+            (.wpaPersonalMixed, "WPA/WPA2"),
+            (.oweTransition, "OWE Transition"),
+            (.OWE, "OWE"),
+            (.dynamicWEP, "Dynamic WEP"),
+            (.WEP, "WEP"),
+            (.none, "none"),
+        ]
+        for (sec, label) in checks {
+            if network.supportsSecurity(sec) {
+                return label
+            }
         }
+        return "unknown"
     }
 
     static func signalBars(rssi: Int) -> Int {

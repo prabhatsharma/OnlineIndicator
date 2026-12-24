@@ -372,19 +372,24 @@ func awaitSegments(_ store: HistoryStore, from: Int64, to: Int64) throws -> [His
 
 // MARK: - Run all tests
 
-print("═══════════════════════════════════════")
-print("  Online Indicator — Test Suite")
-print("═══════════════════════════════════════")
+@main
+struct TestRunner {
+    static func main() {
+        print("═══════════════════════════════════════")
+        print("  Online Indicator — Test Suite")
+        print("═══════════════════════════════════════")
 
-runHistoryStoreTests()
-runMergeConsecutiveTests()
+        runHistoryStoreTests()
+        runMergeConsecutiveTests()
 
-print("\n═══════════════════════════════════════")
-print("  Results: \(testsPassed)/\(testsRun) passed")
-if testsFailed > 0 {
-    print("  \(testsFailed) test(s) FAILED")
-    exit(1)
-} else {
-    print("  All tests passed")
-    exit(0)
+        print("\n═══════════════════════════════════════")
+        print("  Results: \(testsPassed)/\(testsRun) passed")
+        if testsFailed > 0 {
+            print("  \(testsFailed) test(s) FAILED")
+            exit(1)
+        } else {
+            print("  All tests passed")
+            exit(0)
+        }
+    }
 }

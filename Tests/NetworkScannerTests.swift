@@ -43,18 +43,24 @@ func signalBars(rssi: Int) -> Int {
 
 func securityString(_ security: Int) -> String {
     // Using raw values matching CWSecurity enum for test portability
+    // Values from macOS 26 SDK CoreWLANTypes.h
     switch security {
     case 0:  return "none"
     case 1:  return "WEP"
     case 2:  return "WPA"
     case 3:  return "WPA/WPA2"
     case 4:  return "WPA2"
-    case 5:  return "WPA2 Enterprise"
-    case 6:  return "WPA3"
-    case 7:  return "WPA3 Enterprise"
-    case 8:  return "Dynamic WEP"
-    case 9:  return "WPA Enterprise"
-    case 10: return "WPA/WPA2 Enterprise"
+    case 5:  return "Personal"
+    case 6:  return "Dynamic WEP"
+    case 7:  return "WPA Enterprise"
+    case 8:  return "WPA/WPA2 Enterprise"
+    case 9:  return "WPA2 Enterprise"
+    case 10: return "Enterprise"
+    case 11: return "WPA3"
+    case 12: return "WPA3 Enterprise"
+    case 13: return "WPA3 Transition"
+    case 14: return "OWE"
+    case 15: return "OWE Transition"
     default: return "unknown"
     }
 }
@@ -94,7 +100,7 @@ func test_securityStrings() {
     assertEqual(securityString(0), "none", "Security 0 → none")
     assertEqual(securityString(2), "WPA", "Security 2 → WPA")
     assertEqual(securityString(4), "WPA2", "Security 4 → WPA2")
-    assertEqual(securityString(6), "WPA3", "Security 6 → WPA3")
+    assertEqual(securityString(11), "WPA3", "Security 11 → WPA3")
     assertEqual(securityString(99), "unknown", "Security 99 → unknown")
 }
 

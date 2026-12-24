@@ -419,8 +419,8 @@ struct NetworkListView: View {
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let networks = try iface.scanForNetworks(withSSID: ssid, includeHidden: true)
-                guard let network = networks?.first(where: { $0.ssid == ssid }) else {
+                let networks = try iface.scanForNetworks(withName: ssid, includeHidden: true)
+                guard let network = networks.first(where: { $0.ssid == ssid }) else {
                     DispatchQueue.main.async {
                         self.connectingSSID = nil
                         self.connectionError = "Network \"\(ssid)\" not found"
