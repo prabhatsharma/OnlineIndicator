@@ -63,3 +63,4 @@ TestResults/
 *.log
 tmp/
 Temp/
+.claude
